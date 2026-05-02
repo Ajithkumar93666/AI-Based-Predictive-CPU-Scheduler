@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPU Scheduling Simulator — CSE316</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── HEADER ───────────────────────────────────────────── -->
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>CPU Scheduling Simulator</h1>
+        <p class="subtitle">CSE316 · Operating Systems · Session 2025‑26</p>
+      </div>
+      <div class="badge-group">
+        <span class="badge">FCFS</span>
+        <span class="badge">SJF</span>
+        <span class="badge">SRTF</span>
+        <span class="badge">RR</span>
+        <span class="badge">Priority</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ── GRID: PROCESS TABLE + ALGORITHM PANEL ─────────── -->
+    <div class="top-grid">
+
+      <!-- Process Table -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Process Table</h2>
+          <button id="btnAdd" class="btn-icon" title="Add process">+ Add</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="processTable">
+            <thead>
+              <tr>
+                <th>PID</th>
+                <th>Arrival Time</th>
+                <th>Burst Time</th>
+                <th id="colPriority" class="hidden">Priority</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="processBody"></tbody>
+          </table>
+        </div>
+
+        <p class="hint">Priority: lower number = higher priority (1 = highest)</p>
+      </section>
+
+      <!-- Algorithm Panel -->
+      <section class="card">
+        <div class="card-header"><h2>Algorithm</h2></div>
+
+        <div class="algo-grid" id="algoGrid">
+          <button class="algo-btn active" data-algo="fcfs">
+            FCFS
+            <span>First Come First Serve</span>
+          </button>
+          <button class="algo-btn" data-algo="sjf">
+            SJF
+            <span>Non-preemptive</span>
+          </button>
+          <button class="algo-btn" data-algo="srtf">
+            SRTF
+            <span>Preemptive SJF</span>
+          </button>
+          <button class="algo-btn" data-algo="rr">
+            Round Robin
+            <span>Time quantum</span>
+          </button>
+          <button class="algo-btn" data-algo="pnp">
+            Priority
+            <span>Non-preemptive</span>
+          </button>
+          <button class="algo-btn" data-algo="pp">
+            Priority
+            <span>Preemptive</span>
+          </button>
+        </div>
+
+        <div id="quantumRow" class="quantum-row hidden">
+          <label for="quantum">Time Quantum</label>
+          <input type="number" id="quantum" min="1" max="20" value="2" />
+          <span>units</span>
+        </div>
+
+        <div class="algo-desc" id="algoDesc">
+          Processes execute in order of arrival. Simple and fair but may cause the convoy effect with long bursts.
+        </div>
+
+        <button id="btnRun" class="btn-run">▶ Run Simulation</button>
+        <p id="statusMsg" class="status-msg"></p>
+      </section>
+    </div>
+
+    <!-- ── RESULTS SECTION ───────────────────────────────── -->
+    <div id="results" class="hidden">
+
+      <!-- Gantt Chart -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Gantt Chart</h2>
+          <span id="algoLabel" class="algo-tag"></span>
+        </div>
+        <div id="ganttWrap" class="gantt-wrap">
+          <svg id="ganttSvg"></svg>
+        </div>
+      </section>
+
+      <!-- Metrics -->
+      <div class="metrics-grid" id="metricsGrid">
+        <div class="metric-card">
+          <p class="metric-label">Avg Waiting Time</p>
+          <p class="metric-value" id="mWT">—</p>
+          <p class="metric-unit">time units</p>
+        </div>
+        <div class="metric-card">
+          <p class="metric-label">Avg Turnaround Time</p>
+          <p class="metric-value" id="mTAT">—</p>
+          <p class="metric-unit">time units</p>
+        </div>
+        <div class="metric-card">
+          <p class="metric-label">Avg Response Time</p>
+          <p class="metric-value" id="mRT">—</p>
+          <p class="metric-unit">time units</p>
+        </div>
+        <div class="metric-card">
+          <p class="metric-label">Context Switches</p>
+          <p class="metric-value" id="mCS">—</p>
+          <p class="metric-unit">total</p>
+        </div>
+        <div class="metric-card">
+          <p class="metric-label">CPU Utilization</p>
+          <p class="metric-value" id="mCPU">—</p>
+          <p class="metric-unit">percent</p>
+        </div>
+        <div class="metric-card">
+          <p class="metric-label">Throughput</p>
+          <p class="metric-value" id="mTP">—</p>
+          <p class="metric-unit">processes/unit</p>
+        </div>
+      </div>
+
+      <!-- Results Table -->
+      <section class="card">
+        <div class="card-header"><h2>Process Metrics Table</h2></div>
+        <div class="table-wrap">
+          <table id="resultsTable">
+            <thead>
+              <tr>
+                <th>Process</th>
+                <th>Arrival</th>
+                <th>Burst</th>
+                <th>Completion</th>
+                <th>Waiting Time</th>
+                <th>Turnaround Time</th>
+                <th>Response Time</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+            <tfoot id="resultsFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- Comparison Chart -->
+      <section class="card">
+        <div class="card-header"><h2>Metrics Comparison (All Algorithms)</h2></div>
+        <p class="hint">Run simulation to auto-populate. Shows average WT and TAT for each algorithm using the current process set.</p>
+        <div class="chart-wrap">
+          <canvas id="compChart"></canvas>
+        </div>
+        <button id="btnCompare" class="btn-secondary">⟳ Compare All Algorithms</button>
+      </section>
+
+    </div><!-- /results -->
+
+  </main>
+
+  <footer>
+    <p>CSE316 Operating Systems · CPU Scheduling Simulator · Session 2025‑26</p>
+  </footer>
+
+  <!-- ── SCRIPTS (order matters) ──────────────────────────── -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="algorithms.js"></script>
+  <script src="gantt.js"></script>
+  <script src="ui.js"></script>
+  <script src="main.js"></script>
+
+</body>
+</html>
